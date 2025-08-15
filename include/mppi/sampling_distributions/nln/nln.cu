@@ -166,6 +166,11 @@ __host__ void NLN_NOISE::generateSamples(const int& optimization_stride, const i
     HANDLE_ERROR(cudaStreamSynchronize(this->stream_));
   }
 }
+
+// Static member definition for template instantiation
+NLN_TEMPLATE
+const int NLN_NOISE::CONTROL_DIM;
+
 }  // namespace sampling_distributions
 }  // namespace mppi
 #undef NLN_NOISE
