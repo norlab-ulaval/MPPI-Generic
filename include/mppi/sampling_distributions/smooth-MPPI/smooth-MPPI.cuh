@@ -9,11 +9,9 @@ namespace mppi
 {
 namespace sampling_distributions
 {
-__global__ void integrateNoise(const float* __restrict__ action_deriv_d, const float* __restrict__ control_mean_d,
-                               float* __restrict__ control_d, const int num_samples, const int num_timesteps,
-                               const int control_dim, const float dt);
-__global__ void shiftControlTrajectory(float* __restrict__ control_trajectory_d, const int num_distributions,
-                                       const int num_timesteps, const int control_dim, const int shift_index);
+__global__ void integrateNoise(const float* __restrict__ control_mean_d, float* __restrict__ control_d,
+                               const int num_rollouts, const int num_distributions, const int num_timesteps,
+                               const int control_dim, const float pure_noise_percentage, const float dt);
 
 template <int C_DIM, int MAX_DISTRIBUTIONS_T = 2>
 struct SmoothMPPIParamsImpl : public GaussianParamsImpl<C_DIM, MAX_DISTRIBUTIONS_T>
@@ -59,17 +57,16 @@ public:
   __host__ void generateSamples(const int& optimization_stride, const int& iteration_num, curandGenerator_t& gen,
                                 bool synchronize = true);
 
-  // __host__ void copyImportanceSamplerToDevice(const float* importance_sampler,
-  //                                             const int& distribution_idx, bool synchronize = true);
-  // __host__ void setHostOptimalControlSequence(float* optimal_control_trajectory, const int& distribution_i,
-  //                                             bool synchronize = true);
+  __host__ __device__ float computeLikelihoodRatioCost(const float* __restrict__ u, float* __restrict__ theta_d,
+                                                       const int sample_index, const int t, const int distribution_idx,
+                                                       const float lambda = 1.0, const float alpha = 0.0);
 
-  __host__ void updateDistributionParamsFromDevice(const float* trajectory_weights_d, float normalizer,
-                                                   const int& distribution_i, bool synchronize = false) override;
+  __host__ float computeLikelihoodRatioCost(const Eigen::Ref<const control_array>& u, const int sample_index,
+                                            const int t, const int distribution_idx, const float lambda = 1.0,
+                                            const float alpha = 0.0);
 
 protected:
-  float* deriv_action_mean_d_ = nullptr;
-  float* deriv_action_noise_d_ = nullptr;
+  float* zero_mean_d_ = nullptr;
 };
 
 template <class DYN_PARAMS_T>
