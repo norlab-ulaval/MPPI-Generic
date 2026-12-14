@@ -764,6 +764,7 @@ float RobustMPPI::computeDF()
 ROBUST_MPPI_TEMPLATE
 void RobustMPPI::calculateSampledStateTrajectories()
 {
+  HANDLE_ERROR(cudaStreamSynchronize(this->vis_stream_));
   int num_sampled_trajectories = this->getTotalSampledTrajectories();
 
   // control already copied in compute control, so run kernel
@@ -781,6 +782,8 @@ void RobustMPPI::calculateSampledStateTrajectories()
         this->getLambda(), this->getAlpha(), this->vis_initial_state_d_, this->sampled_outputs_d_,
         this->sampled_costs_d_, this->sampled_crash_status_d_, this->params_.visualize_dim_, this->stream_, false);
   }
+
+  HANDLE_ERROR(cudaStreamSynchronize(this->stream_));
 
   // copy back results
   for (int i = 0; i < num_sampled_trajectories * 2; i++)

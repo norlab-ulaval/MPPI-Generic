@@ -275,6 +275,7 @@ ColoredMPPI_TEMPLATE void ColoredMPPI::smoothControlTrajectory()
 
 ColoredMPPI_TEMPLATE void ColoredMPPI::calculateSampledStateTrajectories()
 {
+  HANDLE_ERROR(cudaStreamSynchronize(this->vis_stream_));
   int num_sampled_trajectories = this->getTotalSampledTrajectories();
   // controls already copied in compute control
   if (this->getKernelChoiceAsEnum() == kernelType::USE_SPLIT_KERNELS)
@@ -291,6 +292,7 @@ ColoredMPPI_TEMPLATE void ColoredMPPI::calculateSampledStateTrajectories()
         this->getLambda(), this->getAlpha(), this->vis_initial_state_d_, this->sampled_outputs_d_,
         this->sampled_costs_d_, this->sampled_crash_status_d_, this->params_.visualize_dim_, this->stream_, false);
   }
+  HANDLE_ERROR(cudaStreamSynchronize(this->stream_));
   // #if true
   //   mppi::kernels::launchVisualizeCostKernel<COST_T, SAMPLING_T>(
   //       this->cost_, this->sampler_, this->getDt(), this->getNumTimesteps(),

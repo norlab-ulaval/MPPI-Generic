@@ -235,7 +235,7 @@ void VanillaMPPI::computeControl(const Eigen::Ref<const state_array>& state, int
   if (this->getKernelChoiceAsEnum() == kernelType::USE_SINGLE_KERNEL)
   {  // copy initial state to vis initial state for use with visualizeKernel
     HANDLE_ERROR(cudaMemcpyAsync(this->vis_initial_state_d_, this->initial_state_d_, sizeof(float) * DYN_T::STATE_DIM,
-                                 cudaMemcpyDeviceToDevice, this->vis_stream_));
+                                 cudaMemcpyDeviceToDevice, this->stream_));
   }
   this->copyTopControlFromDevice(true);
 }
@@ -261,6 +261,7 @@ void VanillaMPPI::smoothControlTrajectory()
 VANILLA_MPPI_TEMPLATE
 void VanillaMPPI::calculateSampledStateTrajectories()
 {
+  HANDLE_ERROR(cudaStreamSynchronize(this->vis_stream_));
   int num_sampled_trajectories = this->getTotalSampledTrajectories();
 
   // control already copied in compute control, so run kernel
@@ -286,15 +287,15 @@ void VanillaMPPI::calculateSampledStateTrajectories()
     HANDLE_ERROR(cudaMemcpyAsync(this->sampled_trajectories_[i].data(),
                                  this->sampled_outputs_d_ + i * this->getNumTimesteps() * DYN_T::OUTPUT_DIM,
                                  (this->getNumTimesteps() - 1) * DYN_T::OUTPUT_DIM * sizeof(float),
-                                 cudaMemcpyDeviceToHost, this->vis_stream_));
+                                 cudaMemcpyDeviceToHost, this->stream_));
     HANDLE_ERROR(
         cudaMemcpyAsync(this->sampled_costs_[i].data(), this->sampled_costs_d_ + (i * (this->getNumTimesteps() + 1)),
-                        (this->getNumTimesteps() + 1) * sizeof(float), cudaMemcpyDeviceToHost, this->vis_stream_));
+                        (this->getNumTimesteps() + 1) * sizeof(float), cudaMemcpyDeviceToHost, this->stream_));
     HANDLE_ERROR(cudaMemcpyAsync(this->sampled_crash_status_[i].data(),
                                  this->sampled_crash_status_d_ + (i * this->getNumTimesteps()),
-                                 this->getNumTimesteps() * sizeof(int), cudaMemcpyDeviceToHost, this->vis_stream_));
+                                 this->getNumTimesteps() * sizeof(int), cudaMemcpyDeviceToHost, this->stream_));
   }
-  HANDLE_ERROR(cudaStreamSynchronize(this->vis_stream_));
+  HANDLE_ERROR(cudaStreamSynchronize(this->stream_));
 }
 
 #undef VANILLA_MPPI_TEMPLATE
